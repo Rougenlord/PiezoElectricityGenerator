@@ -1,0 +1,61 @@
+# piezo_monitor.py
+# Piezo Electric Generator Monitor (Basic Simulation or Hardware Read)
+
+import time
+import csv
+import random
+
+USE_SIMULATION = True   # Set False if you have ADS1115 / real sensor
+
+# If hardware ADS1115 exists uncomment these lines
+# from adafruit_ads1x15.analog_in import AnalogIn
+# import adafruit_ads1x15.ads1115 as ADS
+# import board, busio
+# i2c = busio.I2C(board.SCL, board.SDA)
+# ads = ADS.ADS1115(i2c)
+# chan = AnalogIn(ads, ADS.P0)
+
+
+LOG_FILE = "piezo_data_log.csv"
+
+
+def read_voltage():
+    """Returns voltage from sensor or sim."""
+    if USE_SIMULATION:
+        return round(random.uniform(0.0, 4.8), 3)  # simulate voltage 0–4.8V
+    else:
+        return round(chan.voltage, 3)
+
+
+def volt_to_power(v):
+    # Very simple assumption P = V^2 / R   (R assumed = 1000 ohm)
+    R = 1000
+    return round((v*v)/R, 5)
+
+
+print("\n--- Piezo Electricity Generator Monitor ---\n")
+print("Logging every 1 second... press CTRL + C to stop\n")
+
+# create CSV header once
+with open(LOG_FILE, "w", newline="") as f:
+    writer = csv.writer(f)
+    writer.writerow(["Timestamp", "Voltage(V)", "Power(W)"])
+
+try:
+    while True:
+        voltage = read_voltage()
+        power = volt_to_power(voltage)
+
+        print(f"Voltage: {voltage} V   | Power: {power} W")
+
+        # log to CSV
+        with open(LOG_FILE, "a", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow([time.strftime("%H:%M:%S"), voltage, power])
+
+        time.sleep(1)
+
+
+except KeyboardInterrupt:
+    print("\nStopped logging.")
+    print("Data saved to:", LOG_FILE)
